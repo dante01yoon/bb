@@ -1971,6 +1971,67 @@ describe("workspace open targets", () => {
     });
   });
 
+  it("opens remote SSH paths in Rex through the CLI bundled with the app", async () => {
+    const root = await mkdtemp(
+      path.join(tmpdir(), "bb-workspace-open-targets-"),
+    );
+    const applicationsDirectory = path.join(root, "Applications");
+    const rexExecutable = path.join(
+      applicationsDirectory,
+      "Rex.app",
+      "Contents",
+      "Helpers",
+      "Rex Server.rex",
+      "Contents",
+      "MacOS",
+      "rex",
+    );
+    const calls: ExecFileCall[] = [];
+    const execFile = createAvailableExecFile({
+      availableExecutables: ["ssh"],
+      calls,
+    });
+
+    try {
+      await mkdir(path.dirname(rexExecutable), { recursive: true });
+      await writeFile(rexExecutable, "");
+
+      await openPathInTargetWithRuntime(
+        {
+          context: {
+            kind: "remote-ssh",
+            sshAuthority: "devbox",
+          },
+          columnNumber: 4,
+          lineNumber: 22,
+          path: "/home/me/project/src/file.ts",
+          targetId: "rex",
+        },
+        createRuntime({
+          applicationDirectories: [applicationsDirectory],
+          execFile,
+        }),
+      );
+
+      expect(calls.find((call) => call.file === rexExecutable)).toEqual({
+        file: rexExecutable,
+        args: [
+          "run",
+          "--",
+          "ssh",
+          "-t",
+          "--",
+          "devbox",
+          expect.stringMatching(
+            /target='\/home\/me\/project\/src\/file\.ts'; line='22'; column='4'/u,
+          ),
+        ],
+      });
+    } finally {
+      await rm(root, { force: true, recursive: true });
+    }
+  });
+
   it("opens remote SSH paths in Zed with SSH URIs", async () => {
     const calls: ExecFileCall[] = [];
     const execFile = createAvailableExecFile({

@@ -11,6 +11,7 @@ import {
 import {
   buildMacGhosttyLocalOpenArgs,
   buildMacGhosttyRemoteSshOpenArgs,
+  buildMacRexRemoteSshOpenArgs,
   buildMacTerminalAppLocalOpenArgs,
   buildMacTerminalLocalOpenArgs,
   buildMacTerminalRemoteSshOpenArgs,
@@ -703,6 +704,20 @@ export const LAUNCH_ADAPTERS: LaunchAdapter[] = [
             path: args.path,
             pathType: args.pathType,
           }),
+      },
+      remoteSshOpenCommand: {
+        capabilities: TERMINAL_OPEN_CAPABILITIES,
+        executable: "rex",
+        bundledExecutable: bundledExecutable(
+          "Contents",
+          "Helpers",
+          "Rex Server.rex",
+          "Contents",
+          "MacOS",
+          "rex",
+        ),
+        requiredExecutables: ["ssh"],
+        toArgs: buildMacRexRemoteSshOpenArgs,
       },
     },
   },

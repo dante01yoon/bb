@@ -288,6 +288,12 @@ export function buildMacGhosttyLocalOpenArgs(
   ];
 }
 
+export function buildMacRexRemoteSshOpenArgs(
+  args: BuildMacRemoteSshOpenArgs,
+): string[] {
+  return ["run", "--", ...buildRemoteTerminalSshArgs(args)];
+}
+
 export function buildMacGhosttyRemoteSshOpenArgs(
   args: BuildMacRemoteSshOpenArgs,
 ): string[] {
