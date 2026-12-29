@@ -6,6 +6,7 @@ import {
   serviceOwner,
   wireSubject,
 } from "@get-bb/plugin-sdk/internal/graph-contract";
+import { ApiError } from "../../errors.js";
 import { machineRelay } from "./service-graph.js";
 import {
   capturePluginUse,
@@ -526,6 +527,7 @@ export interface PluginService {
   resolveProviderEnv(args: {
     providerId: string;
     context: ExperimentalPluginProviderEnvContext;
+    allowMissingCredentials?: boolean;
   }): Promise<PluginResolvedProviderEnv>;
   resolveProviderEnvHealth(args: {
     providerId: string;
@@ -2924,7 +2926,7 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
       return servers;
     },
 
-    async resolveProviderEnv({ providerId, context }) {
+    async resolveProviderEnv({ providerId, context, allowMissingCredentials }) {
       const entries: PluginResolvedProviderEnv["entries"] = [];
       const ownerByName = new Map<string, string>();
       for (const [pluginId, plugin] of loaded) {
@@ -2942,7 +2944,21 @@ export function createPluginService(deps: PluginServiceDeps): PluginService {
               `timed out after ${providerEnvResolveTimeoutMs}ms`,
             ),
         );
-        if (!outcome.ok) continue;
+        if (!outcome.ok) {
+          if (
+            context.threadId !== null &&
+            allowMissingCredentials !== true &&
+            plugin.handle.providerEnvHealthResolvers.has(providerId)
+          ) {
+            throw new ApiError(
+              503,
+              "provider_credentials_unavailable",
+              `Plugin "${pluginId}" could not supply the credentials for ${providerId}. Try again.`,
+              true,
+            );
+          }
+          continue;
+        }
         for (const entry of outcome.value) {
           const earlierPluginId = ownerByName.get(entry.name);
           if (earlierPluginId !== undefined) {
